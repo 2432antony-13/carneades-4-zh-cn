@@ -33,6 +33,7 @@ Usage: carneades command [arguments]
 The commands are:
 
 check - validate an structured argument graph and report any syntactic or semantic errors 
+review - 核查中文教学 YAML 的预期，生成或复算离线论证图
 eval - evaluate a structured argument graph
 dung - compute extensions of a Dung abstract argumentation framework
 server - start the Carneades web service
@@ -48,6 +49,11 @@ func main() {
 		switch os.Args[1] {
 		case "check":
 			checkCmd()
+		case "review":
+			if err := runReview(os.Args[2:]); err != nil {
+				fmt.Fprintf(os.Stderr, "复核失败：%v\n", err)
+				os.Exit(1)
+			}
 		case "eval":
 			evalCmd()
 		case "dung":
@@ -61,6 +67,8 @@ func main() {
 				switch os.Args[2] {
 				case "check":
 					fmt.Printf("%s\n", helpCheck)
+				case "review":
+					fmt.Print(helpReview)
 				case "eval":
 					fmt.Printf("%s\n", helpEval)
 				case "dung":
