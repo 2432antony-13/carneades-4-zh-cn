@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>{{if .Title}}{{.Title}} · {{end}}论证复核</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5f0;color:#172e36;font:16px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:1040px;margin:auto;padding:44px 24px}
+header{border-top:4px solid #214c54;padding-top:15px}
+h1{font:700 clamp(24px,4vw,37px)/1.3 "Noto Serif CJK SC",serif;margin:16px 0}
+h2{font-size:20px;margin:32px 0 10px}
+p{margin:6px 0}
+small,code,footer{font-size:13px;color:#466169}
+small,code{display:block}
+em{font-style:normal;font-size:13px;font-weight:bold}
+strong{font-size:15px}
+.rule{letter-spacing:1px;color:#2e626a;font-weight:bold;font-size:13px}
+.issue,.trial{border-top:1px solid #bccac8;padding:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px;margin-top:10px}
+.card{background:white;border-left:4px solid currentColor;padding:12px 16px;min-width:0}
+.card p{color:#172e36}
+.in{color:#10634f}.out{color:#993f28}.undecided{color:#765920}
+.chain{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,22%) minmax(0,1fr);gap:10px;align-items:center;padding:12px 0;break-inside:avoid;border-top:1px solid #bccac8}
+.premises{display:grid;gap:8px}
+.arrow{text-align:center;padding:10px;color:#2e626a}
+.arrow:after{content:"⟶";margin-left:8px;font:28px/1 system-ui}
+.change{background:white;padding:12px}
+footer{margin-top:26px;padding-top:15px;border-top:2px solid #214c54}
+summary{cursor:pointer;font-weight:bold}
+details{margin-top:20px}
+@media(max-width:650px){main{padding:24px 14px}.rule{font-size:12px;letter-spacing:0}.chain{grid-template-columns:100%;gap:2px}.arrow:after{content:"↓"}}
+@media print{body{background:white}main{padding:0}.issue,.trial,.chain{break-inside:avoid}}
+</style>
+</head>
+<body>
+{{define "node"}}<div class="card {{.Label}}">
+<em>{{if eq .Label "in"}}接受{{else if eq .Label "out"}}不接受{{else}}未决{{end}} · {{.Label}}{{if .Assumed}}　/　假设{{end}}</em>
+<p>{{.Text}}</p><code>{{.ID}}</code></div>{{end}}
+<main>
+<header>
+<div class="rule">CARNEADES　 /　 中文论证复核　 ·　 {{len .Statements}} 条预期一致</div>
+<h1>{{if .Title}}{{.Title}}{{else}}论证复核{{end}}</h1>
+{{if .Note}}<p>{{.Note}}</p>{{end}}
+<p><strong>只核对模型。接受不代表事实为真，不接受不代表事实为假。结果不是法律判断。</strong></p>
+</header>
+<h2>01　各立场的结果</h2>
+{{range .Issues}}<section class="issue">
+<strong>{{.ID}}　 /　 {{.Status}}</strong>
+<div class="grid">{{range .Positions}}{{template "node" (index $.Statements .)}}{{end}}</div>
+</section>{{end}}
+<h2>02　前提如何连到结论</h2>
+<p>每条路径依次展示前提、论证和结论。前提全被接受时，路径权重为 1；否则为 0。权重不是概率。互斥立场按 PE 比较各自的最强路径，直接假设的立场优先。</p>
+{{range .Arguments}}<section class="chain">
+<div class="premises">{{range .Premises}}{{template "node" (index $.Statements .)}}{{end}}</div>
+<div class="arrow"><code>{{.ID}}</code><strong>权重 {{.Weight}}</strong></div>
+{{template "node" (index $.Statements .Conclusion)}}
+</section>{{end}}
+<h2>03　撤去一条假设，会改变什么？</h2>
+<p>每次从原模型重新出发。撤去假设不等于假设它的反面；只列出发生变化的陈述。</p>
+{{range .Trials}}<section class="trial">
+<strong>撤去：{{(index $.Statements .Removed).Text}}</strong> <code>{{.Removed}}</code>
+<div class="grid">{{range .Changes}}<div class="change">
+<strong><span class="{{.From}}">{{.From}}</span> → <span class="{{.To}}">{{.To}}</span></strong>
+<p>{{(index $.Statements .ID).Text}}</p><code>{{.ID}}</code></div>
+{{else}}没有陈述改变标签。{{end}}</div>
+</section>{{else}}<p>没有可撤去的假设。</p>{{end}}
+<details><summary>逐项核对预期与实际（{{len .Statements}} 条）</summary>
+{{range .Statements}}<p>{{.Text}} <code>{{.ID}}　预期 {{.Expected}}　实际 {{.Label}}</code></p>{{end}}
+</details>
+<footer>
+<p>{{.Schema}}　 /　 引擎 {{.Engine}}　 /　 {{.Semantics}} · {{.Standard}} · {{.Scheme}}</p>
+<code>输入 SHA-256　{{.InputSHA256}}</code>
+<p>用同版程序运行 carneades review -verify 复核目录，重新计算并比对全部文件。哈希和重算不能证明输入来源。</p>
+</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,24 @@
+meta:
+  title: 阅览室座位还保留吗？两条路径同时成立
+  note: 虚构教学示例。四份样例的路径固定，只改变假设和对应预期。
+statements:
+  booking: 收到预约确认单。
+  arrival: 门禁记录显示按时到场。
+  cancel: 系统记录了撤销申请。
+  retain: 保留座位。
+  release: 释放座位。
+issues:
+  seat:
+    positions: [retain, release]
+    standard: PE
+arguments:
+  keep:
+    premises: [booking, arrival]
+    conclusion: retain
+  revoke:
+    premises: [cancel]
+    conclusion: release
+assumptions: [booking, arrival, cancel]
+tests:
+  in: [booking, arrival, cancel]
+  out: [retain, release]
